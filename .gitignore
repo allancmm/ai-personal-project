@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+.env
+.env.*
+!.env.example
+
+output/
+.DS_Store

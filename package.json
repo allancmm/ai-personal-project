@@ -1,0 +1,29 @@
+{
+  "name": "numa-assessment",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Starter template for the Numa senior developer assessment",
+  "scripts": {
+    "dev": "pnpm db:up && pnpm -F api db:migrate && pnpm --parallel -F api -F web dev",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && pnpm db:up && pnpm -F api db:migrate",
+    "format": "biome format --write && pnpm -F api format",
+    "lint": "biome lint --diagnostic-level=error && pnpm -F api lint",
+    "lint:fix": "biome lint --write && biome format --write && pnpm -F api lint:fix",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm db:up && pnpm -r test",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "eval": "pnpm -F api eval"
+  },
+  "engines": {
+    "node": "24",
+    "pnpm": "11.27.0",
+    "npm": "use-pnpm-instead",
+    "yarn": "use-pnpm-instead"
+  },
+  "packageManager": "pnpm@11.27.0",
+  "devDependencies": {
+    "@biomejs/biome": "catalog:"
+  }
+}
