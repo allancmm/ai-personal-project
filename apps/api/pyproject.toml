@@ -1,7 +1,7 @@
 [project]
-name = "numa-api"
+name = "ai-personal-project-api"
 version = "0.1.0"
-description = "Flask API for the Numa assessment"
+description = "Flask API for the AI personal project"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "alembic>=1.15",

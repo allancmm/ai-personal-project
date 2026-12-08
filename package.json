@@ -1,8 +1,8 @@
 {
-  "name": "numa-assessment",
+  "name": "ai-personal-project",
   "version": "0.0.0",
   "private": true,
-  "description": "Starter template for the Numa senior developer assessment",
+  "description": "Starter template for an AI personal project",
   "scripts": {
     "dev": "pnpm db:up && pnpm -F api db:migrate && pnpm --parallel -F api -F web dev",
     "db:up": "docker compose up -d --wait postgres",

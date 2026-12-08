@@ -1,4 +1,4 @@
-# Numa assessment
+# AI personal project
 
 Flask API, React app, Postgres and the Anthropic SDK, with an eval harness. The repo ships one working example feature, dealership message triage, to copy from.
 
@@ -32,7 +32,7 @@ Open http://localhost:5173. The web app proxies `/api` to Flask.
 apps/api/app/                         Flask app factory, settings, database, LLM client
 apps/api/app/features/message_triage/ schemas, model, prompt, service, routes
 apps/api/migrations/                  Alembic
-apps/api/tests/                       pytest against the numa_test database, LLM faked
+apps/api/tests/                       pytest against the ai_personal_project_test database, LLM faked
 apps/api/evals/                       eval runner, scorers, LLM judge, suites
 apps/web/src/features/message-triage/ page, components, API hooks
 ```
@@ -66,7 +66,7 @@ The run prints a mean per score, the rows that scored below 1 with the judge's r
 `apps/api/Dockerfile` runs gunicorn on `$PORT`.
 
 ```bash
-gcloud run deploy numa-api --source apps/api --region us-central1 \
+gcloud run deploy ai-personal-project-api --source apps/api --region us-central1 \
   --set-env-vars DATABASE_URL=postgresql+psycopg://USER:PASS@/DB?host=/cloudsql/PROJECT:REGION:INSTANCE \
   --set-secrets ANTHROPIC_API_KEY=anthropic-api-key:latest \
   --add-cloudsql-instances PROJECT:REGION:INSTANCE

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Starter for a Numa assessment: a Flask API (`apps/api`), a React app (`apps/web`), Postgres in Docker, the Anthropic SDK, and an eval harness (`apps/api/evals`).
+Starter for an AI personal project: a Flask API (`apps/api`), a React app (`apps/web`), Postgres in Docker, the Anthropic SDK, and an eval harness (`apps/api/evals`).
 
 ## General
 
@@ -36,7 +36,7 @@ pnpm -F api db:revision "add x"  # new Alembic migration from model changes
 ## Testing
 
 - Add a test only when it guards behavior users depend on and fails on a real regression. Assert through the public surface (HTTP routes, rendered UI), never the mocks.
-- API tests use the `numa_test` database and a fake LLM passed into the service, so they never call the network.
+- API tests use the `ai_personal_project_test` database and a fake LLM passed into the service, so they never call the network.
 
 ## Evals
 

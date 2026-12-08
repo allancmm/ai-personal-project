@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     test_database_url: str | None = None
     anthropic_api_key: SecretStr | None = None
     braintrust_api_key: SecretStr | None = None
-    braintrust_project: str = "numa-assessment"
+    braintrust_project: str = "ai-personal-project"
     app_env: Literal["local", "test", "production"] = "local"
     log_level: str = "INFO"
 

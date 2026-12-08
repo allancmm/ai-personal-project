@@ -401,7 +401,7 @@ wheels = [
 ]
 
 [[package]]
-name = "numa-api"
+name = "ai-personal-project-api"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
