@@ -11,7 +11,7 @@ from werkzeug.exceptions import HTTPException
 from app.config import Settings, get_settings
 from app.db import SESSION_FACTORY_KEY, close_session, create_session_factory, get_session
 from app.features.message_triage.routes import message_triage
-from app.llm import LLM, LLM_KEY, AnthropicLLM, MissingApiKeyError
+from app.llm import LLM, LLM_KEY, AnthropicLLM, LLMOutputError, MissingApiKeyError
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +54,11 @@ def register_error_handlers(app: Flask) -> None:
     def llm_failed(error: anthropic.APIError):
         logger.exception("LLM call failed")
         return {"error": "llm_failed", "message": error.message}, 502
+
+    @app.errorhandler(LLMOutputError)
+    def llm_bad_output(error: LLMOutputError):
+        logger.exception("LLM returned unusable output")
+        return {"error": "llm_failed", "message": str(error)}, 502
 
     @app.errorhandler(HTTPException)
     def http_error(error: HTTPException):

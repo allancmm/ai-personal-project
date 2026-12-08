@@ -4,7 +4,7 @@ from typing import Protocol
 from anthropic import Anthropic
 from anthropic.types import ToolUseBlock
 from flask import current_app
-from pydantic import BaseModel, SecretStr
+from pydantic import BaseModel, SecretStr, ValidationError
 
 from app.config import secret_value
 
@@ -73,7 +73,12 @@ class AnthropicLLM:
         tool_call = next((block for block in response.content if isinstance(block, ToolUseBlock)), None)
         if tool_call is None:
             raise LLMOutputError(f"{model} returned no {RESPOND_TOOL} call (stop reason: {response.stop_reason})")
-        return output.model_validate(tool_call.input)
+        try:
+            return output.model_validate(tool_call.input)
+        except ValidationError as error:
+            raise LLMOutputError(
+                f"{model} returned a {RESPOND_TOOL} call that does not match {output.__name__}"
+            ) from error
 
     def _get_client(self) -> Anthropic:
         if self._client is not None:

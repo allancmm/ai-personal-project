@@ -48,3 +48,11 @@ def test_generate_fails_loudly_without_a_tool_call() -> None:
 
     with pytest.raises(LLMOutputError):
         AnthropicLLM(None, client=client).generate(system="s", prompt="p", output=Triage)
+
+
+def test_generate_fails_loudly_when_the_tool_call_does_not_match_the_output_model() -> None:
+    bad_triage = {"intent": "refund", "is_heat_case": False, "suggested_reply": "Sure."}
+    client, _ = anthropic_replying_with([{"type": "tool_use", "id": "toolu_1", "name": "respond", "input": bad_triage}])
+
+    with pytest.raises(LLMOutputError):
+        AnthropicLLM(None, client=client).generate(system="s", prompt="p", output=Triage)
