@@ -1,33 +1,8 @@
-import json
-
-import httpx2
 import pytest
-from anthropic import Anthropic
 
 from app.features.message_triage.schemas import Triage
 from app.llm import AnthropicLLM, LLMOutputError, Model
-
-
-def anthropic_replying_with(content: list[dict[str, object]]) -> tuple[Anthropic, list[dict[str, object]]]:
-    """A real SDK client whose HTTP calls return `content` as the assistant message."""
-    requests: list[dict[str, object]] = []
-
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        requests.append(json.loads(request.content))
-        message = {
-            "id": "msg_test",
-            "type": "message",
-            "role": "assistant",
-            "model": Model.HAIKU,
-            "content": content,
-            "stop_reason": "tool_use",
-            "stop_sequence": None,
-            "usage": {"input_tokens": 10, "output_tokens": 10},
-        }
-        return httpx2.Response(200, json=message)
-
-    client = Anthropic(api_key="test", http_client=httpx2.Client(transport=httpx2.MockTransport(handler)))
-    return client, requests
+from tests.fakes import anthropic_replying_with
 
 
 def test_generate_returns_the_tool_call_as_the_output_model() -> None:

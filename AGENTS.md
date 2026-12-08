@@ -5,7 +5,7 @@ Starter for an AI personal project: a Flask API (`apps/api`), a React app (`apps
 ## General
 
 - Keep changes surgical and simple; avoid unrelated cleanup, broad refactors, or speculative abstractions.
-- Never commit `.env`. Every setting is read from the environment through `apps/api/app/config.py` (Python) or `import.meta.env` (web).
+- Never commit `.env`. API settings are read from the environment through `apps/api/app/config.py`. Web client settings (none yet) go through `import.meta.env`; the dev proxy target is `API_URL`, read from the shell in `apps/web/vite.config.ts`.
 - Node 24 (`.nvmrc`), Python 3.12 (`.python-version`), pnpm for every command. Python commands run through `uv`, wrapped by `apps/api/package.json`.
 
 ## Commands

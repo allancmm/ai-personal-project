@@ -1,6 +1,6 @@
 ---
 name: writing-tests
-description: How we write tests: what a good test asserts, where it tests, what to mock, and how to keep it deterministic. Use before writing, changing, reviewing or fixing a flaky test.
+description: "How we write tests: what a good test asserts, where it tests, what to mock, and how to keep it deterministic. Use before writing, changing, reviewing or fixing a flaky test."
 ---
 
 # Writing tests
