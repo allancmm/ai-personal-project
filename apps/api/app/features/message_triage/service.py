@@ -11,7 +11,7 @@ DEFAULT_LIST_LIMIT = 50
 
 def triage_message(llm: LLM, request: TriageRequest) -> Triage:
     """The unit the evals run: no database, no Flask, just the LLM call."""
-    return llm.generate(system=SYSTEM_PROMPT, prompt=build_user_prompt(request), output=Triage, model=Model.HAIKU)
+    return llm.generate(system=SYSTEM_PROMPT, prompt=build_user_prompt(request), output=Triage, model=Model.SONNET)
 
 
 def save_triage(session: Session, request: TriageRequest, triage: Triage) -> TriagedMessageRecord:

@@ -56,7 +56,7 @@ A suite is the real feature function run over a dataset and graded by named scor
 Scorers:
 
 - Deterministic scorers return `score(name, value)`.
-- `judge(...)` in `evals/lib/judge.py` is an LLM judge that grades against a rubric and returns `pass` (1), `partial` (0.5) or `fail` (0), with its reasoning. It uses Sonnet while the feature uses Haiku.
+- `judge(...)` in `evals/lib/judge.py` is an LLM judge that grades against a rubric and returns `pass` (1), `partial` (0.5) or `fail` (0), with its reasoning. It uses Sonnet, the same model as the feature.
 - A scorer returns `not_applicable(name, reason)` when the row gives it nothing to check, so the row is left out of the mean.
 
 The run prints a mean per score, the rows that scored below 1 with the judge's reasoning, and any errored rows. It writes the full report to `apps/api/output/evals/`. It exits 1 when more than 10% of rows errored or no row ran. When `BRAINTRUST_API_KEY` is set, the run is also logged as a Braintrust experiment in `BRAINTRUST_PROJECT`.
