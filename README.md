@@ -13,7 +13,7 @@ pnpm -F api setup             # uv sync
 pnpm dev                      # Postgres, migrations, API on :8080, web on :5173
 ```
 
-Open http://localhost:5173. The web app proxies `/api` to Flask.
+Open http://localhost:5173. The web app proxies `/api` to Flask. Set `API_URL` in the shell to proxy somewhere other than `http://localhost:8080`.
 
 ## Commands
 

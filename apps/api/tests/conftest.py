@@ -10,18 +10,11 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings, get_settings
-from app.features.message_triage.schemas import Triage
 from app.llm import LLM
 from app.main import create_app
-from tests.fakes import FakeLLM
+from tests.fakes import FAKE_TRIAGE, FakeLLM
 
 API_ROOT = Path(__file__).resolve().parents[1]
-
-FAKE_TRIAGE = Triage(
-    intent="book_service",
-    is_heat_case=False,
-    suggested_reply="Happy to help. What day works best for your oil change?",
-)
 
 
 @pytest.fixture(scope="session")

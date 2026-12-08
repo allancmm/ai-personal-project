@@ -4,8 +4,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import Settings
 from app.llm import AnthropicLLM
 from app.main import create_app
-from tests.conftest import FAKE_TRIAGE
-from tests.test_llm import anthropic_replying_with
+from tests.fakes import FAKE_TRIAGE, anthropic_replying_with
 
 
 def test_triage_returns_the_classification_and_lists_it(client: FlaskClient) -> None:
