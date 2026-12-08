@@ -9,7 +9,7 @@ Requires Node 24, pnpm 11, Python 3.12, [uv](https://docs.astral.sh/uv/) and Doc
 ```bash
 cp .env.example .env          # then set ANTHROPIC_API_KEY
 pnpm install
-pnpm -F api setup             # uv sync
+pnpm -F api run setup         # uv sync
 pnpm dev                      # Postgres, migrations, API on :8080, web on :5173
 ```
 
