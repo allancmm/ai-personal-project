@@ -1,18 +1,9 @@
 import { type FormEvent, useEffect, useId, useState } from 'react'
-import { INTENT_LABELS, IntentSchema, type Review, type TriagedMessage, useReviewMessage } from './api'
+import { currentTriage, INTENT_LABELS, IntentSchema, type Review, type TriagedMessage, useReviewMessage } from './api'
+import { formatDateTime } from './format'
 
 const fieldClassName =
   'rounded-sm border border-rule bg-white px-3 py-2 text-[0.95rem] text-ink focus:border-ink focus:outline-2 focus:outline-offset-1 focus:outline-ink'
-
-const secondaryButtonClassName =
-  'rounded-sm border border-ink px-3 py-1 font-display text-sm font-semibold hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
-
-const sentAtFormat = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-})
 
 interface ReviewPanelProps {
   message: TriagedMessage
@@ -43,7 +34,7 @@ interface ReviewFormProps {
 const ReviewForm = ({ message, onSaved, onCancel }: ReviewFormProps) => {
   const replyId = useId()
   const intentId = useId()
-  const current = message.review ?? message
+  const current = currentTriage(message)
   const [reply, setReply] = useState(message.review?.sent_reply ?? message.suggested_reply)
   const [intent, setIntent] = useState(current.intent)
   const [isHeatCase, setIsHeatCase] = useState(current.is_heat_case)
@@ -137,7 +128,7 @@ const SentReply = ({ message, review, onEdit }: SentReplyProps) => {
       <p className='flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-graphite'>
         Sent
         <time dateTime={review.reviewed_at} className='font-normal tabular-nums'>
-          {sentAtFormat.format(new Date(review.reviewed_at))}
+          {formatDateTime(review.reviewed_at)}
         </time>
       </p>
       <p className='leading-relaxed'>{review.sent_reply}</p>
@@ -178,7 +169,11 @@ const CopyReplyButton = ({ reply }: CopyReplyButtonProps) => {
 
   return (
     <>
-      <button type='button' onClick={copyReply} className={secondaryButtonClassName}>
+      <button
+        type='button'
+        onClick={copyReply}
+        className='rounded-sm border border-ink px-3 py-1 font-display text-sm font-semibold hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+      >
         Copy reply
       </button>
       <span role='status' className='text-sm text-graphite'>

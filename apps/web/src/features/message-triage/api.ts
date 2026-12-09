@@ -47,6 +47,8 @@ export const TriagedMessageSchema = z.object({
 
 export interface TriagedMessage extends z.infer<typeof TriagedMessageSchema> {}
 
+export const currentTriage = (message: TriagedMessage) => message.review ?? message
+
 const TriagedMessageListSchema = z.object({ items: z.array(TriagedMessageSchema) })
 
 export interface TriageInput {

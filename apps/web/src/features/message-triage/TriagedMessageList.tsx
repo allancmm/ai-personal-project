@@ -1,4 +1,5 @@
-import { INTENT_LABELS, type Intent, type TriagedMessage, useTriagedMessages } from './api'
+import { currentTriage, INTENT_LABELS, type Intent, type TriagedMessage, useTriagedMessages } from './api'
+import { formatDateTime } from './format'
 import { ReviewPanel } from './ReviewPanel'
 
 const INTENT_TAG_CLASSES: Record<Intent, string> = {
@@ -9,15 +10,6 @@ const INTENT_TAG_CLASSES: Record<Intent, string> = {
   sales_inquiry: 'bg-tag-violet text-white',
   other: 'bg-rule text-ink',
 }
-
-const receivedAtFormat = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-})
-
-const currentTriage = (message: TriagedMessage) => message.review ?? message
 
 const byHeatThenNewest = (a: TriagedMessage, b: TriagedMessage) => {
   const aIsHeatCase = currentTriage(a).is_heat_case
@@ -84,7 +76,7 @@ const TriagedMessageRow = ({ message }: TriagedMessageRowProps) => {
         {message.review ? null : <span className='text-sm font-semibold text-graphite'>Needs review</span>}
         <span className='font-display text-lg font-semibold'>{message.customer_name ?? 'Unknown client'}</span>
         <time dateTime={message.created_at} className='ml-auto text-sm text-graphite tabular-nums'>
-          {receivedAtFormat.format(new Date(message.created_at))}
+          {formatDateTime(message.created_at)}
         </time>
       </div>
       <div className='grid gap-4 md:grid-cols-2 md:gap-6'>
