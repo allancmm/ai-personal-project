@@ -26,6 +26,7 @@ pnpm evidence:publish 12      # embed them in PR #12's body
 - TypeScript: interfaces over types unless unions are needed, arrow functions, named exports, no type assertions (`as`), no chained ternaries.
 - Python: type hints everywhere, Pydantic models at every boundary (HTTP, LLM output, dataset rows).
 - Name a model through the `Model` enum in `app/llm.py`, never a raw model id string.
+- Don't mask errors: add a `try`/`except` or `try`/`catch` only when the handler does something meaningful (retry, a deliberate fallback, cleanup, or turning it into a clear error for the caller). Otherwise let it raise.
 - Use sentence case for UI text. Handle empty, loading and error states.
 - Avoid comments; add one only when the why is hidden from the code.
 

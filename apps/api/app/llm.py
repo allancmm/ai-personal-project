@@ -1,15 +1,14 @@
 from enum import StrEnum
 from typing import Protocol
 
-from anthropic import Anthropic
-from anthropic.types import ToolUseBlock
+from anthropic import Anthropic, transform_schema
+from anthropic.types import TextBlock
 from flask import current_app
 from pydantic import BaseModel, SecretStr, ValidationError
 
 from app.config import secret_value
 
 LLM_KEY = "llm"
-RESPOND_TOOL = "respond"
 
 
 class Model(StrEnum):
@@ -41,7 +40,7 @@ class LLM(Protocol):
 
 
 class AnthropicLLM:
-    """Returns validated Pydantic objects by forcing a single tool call whose schema is the output model."""
+    """Returns validated Pydantic objects through structured outputs, constrained to the output model's schema."""
 
     def __init__(self, api_key: SecretStr | None, client: Anthropic | None = None) -> None:
         self._api_key = api_key
@@ -61,24 +60,19 @@ class AnthropicLLM:
             max_tokens=max_tokens,
             system=system,
             messages=[{"role": "user", "content": prompt}],
-            tools=[
-                {
-                    "name": RESPOND_TOOL,
-                    "description": "Return the answer in the required shape.",
-                    "input_schema": output.model_json_schema(),
-                }
-            ],
-            tool_choice={"type": "tool", "name": RESPOND_TOOL},
+            output_config={"format": {"type": "json_schema", "schema": transform_schema(output)}},
         )
-        tool_call = next((block for block in response.content if isinstance(block, ToolUseBlock)), None)
-        if tool_call is None:
-            raise LLMOutputError(f"{model} returned no {RESPOND_TOOL} call (stop reason: {response.stop_reason})")
-        try:
-            return output.model_validate(tool_call.input)
-        except ValidationError as error:
+        if response.stop_reason != "end_turn":
             raise LLMOutputError(
-                f"{model} returned a {RESPOND_TOOL} call that does not match {output.__name__}"
-            ) from error
+                f"{model} stopped before finishing {output.__name__} (stop reason: {response.stop_reason})"
+            )
+        text = "".join(block.text for block in response.content if isinstance(block, TextBlock))
+        if not text:
+            raise LLMOutputError(f"{model} returned no {output.__name__} (stop reason: {response.stop_reason})")
+        try:
+            return output.model_validate_json(text)
+        except ValidationError as error:
+            raise LLMOutputError(f"{model} returned output that does not match {output.__name__}") from error
 
     def _get_client(self) -> Anthropic:
         if self._client is not None:
