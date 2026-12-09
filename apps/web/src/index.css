@@ -1,1 +1,31 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Semi Condensed", "Barlow", ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #e8ecef;
+  --color-ink: #16263a;
+  --color-graphite: #5b6672;
+  --color-rule: #c9d0d6;
+  --color-safety: #d3261c;
+  --color-safety-wash: #fbe9e7;
+
+  --color-tag-yellow: #f2c230;
+  --color-tag-orange: #e58a2b;
+  --color-tag-blue: #326bb0;
+  --color-tag-green: #2f8259;
+  --color-tag-violet: #6b4ca6;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+.key-tag {
+  clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%);
+  -webkit-mask: radial-gradient(circle 3px at 12px 50%, transparent 95%, #000 100%);
+  mask: radial-gradient(circle 3px at 12px 50%, transparent 95%, #000 100%);
+}

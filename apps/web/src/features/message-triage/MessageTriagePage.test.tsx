@@ -50,7 +50,7 @@ describe('MessageTriagePage', () => {
 
     expect(await screen.findByText(/no messages yet/i)).toBeInTheDocument()
 
-    await user.type(screen.getByLabelText('Customer name'), 'Dana')
+    await user.type(screen.getByLabelText('Client name'), 'Dana')
     await user.type(screen.getByLabelText('Message'), 'Third time my brakes squeal. I am done with you.')
     await user.click(screen.getByRole('button', { name: 'Triage message' }))
 
