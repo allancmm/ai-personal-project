@@ -13,6 +13,7 @@
     "format": "uv run ruff format .",
     "typecheck": "uv run pyright",
     "test": "uv run pytest",
-    "eval": "uv run python -m evals.run"
+    "eval": "uv run python -m evals.run",
+    "evals:export-corrections": "uv run python -m evals.export_corrections"
   }
 }
