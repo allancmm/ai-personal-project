@@ -15,7 +15,8 @@
     "test": "pnpm db:up && pnpm -r test",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "eval": "pnpm -F api eval",
-    "evidence": "pnpm -F web evidence",
+    "evidence": "rm -rf apps/web/output/evidence-main && pnpm -F web evidence",
+    "evidence:baseline": "bash scripts/evidence-baseline.sh",
     "evidence:publish": "bash scripts/publish-evidence.sh"
   },
   "engines": {
