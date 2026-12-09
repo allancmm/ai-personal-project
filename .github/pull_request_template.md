@@ -17,7 +17,7 @@
 <!-- evidence:start -->
 ## Evidence
 
-<!-- UI changes in apps/web: run `pnpm evidence` then `pnpm evidence:publish <pr-number>`; it replaces this section. Otherwise write "No UI changes." -->
+<!-- UI changes in apps/web: run `pnpm evidence` and `pnpm evidence:baseline` with the same arguments, then `pnpm evidence:publish <pr-number>`; it replaces this section. Otherwise write "No UI changes." -->
 <!-- evidence:end -->
 
 ## Proof
