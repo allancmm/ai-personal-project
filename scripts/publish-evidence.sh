@@ -61,7 +61,7 @@ unset GIT_INDEX_FILE
 url_for() { printf 'https://github.com/%s/blob/%s/%s?raw=true' "$repo" "$commit" "$1"; }
 
 section="$start_marker
-## Evidence
+## Screenshots
 "
 if [ ${#baseline_files[@]} -gt 0 ]; then
   section+="
