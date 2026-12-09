@@ -5,6 +5,7 @@
   "description": "Starter template for an AI personal project",
   "scripts": {
     "dev": "pnpm db:up && pnpm -F api db:migrate && pnpm --parallel -F api -F web dev",
+    "stop": "lsof -ti tcp:8080,5173 -sTCP:LISTEN | xargs kill && pnpm db:down",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && pnpm db:up && pnpm -F api db:migrate",

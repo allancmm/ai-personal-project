@@ -12,6 +12,7 @@ Starter for an AI personal project: a Flask API (`apps/api`), a React app (`apps
 
 ```bash
 pnpm dev                      # Postgres, migrations, API on :8080, web on :5173
+pnpm stop                     # stop the API, web and Postgres started by pnpm dev
 pnpm check                    # lint, typecheck and tests for both apps
 pnpm lint:fix                 # Biome and Ruff autofix
 pnpm eval message-triage      # run an eval suite (add --limit 3 for a quick run)
