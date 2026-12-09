@@ -48,7 +48,7 @@ git push -q origin "$commit:refs/heads/$branch"
 unset GIT_INDEX_FILE
 
 section="$start_marker
-## Evidence
+## Screenshots
 "
 for file in "${files[@]}"; do
   name="$(basename "$file")"

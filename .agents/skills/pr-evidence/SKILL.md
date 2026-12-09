@@ -60,6 +60,6 @@ The PR must exist first. Then:
 pnpm evidence:publish <pr-number>
 ```
 
-This commits the files to the `pr-evidence` branch (an orphan branch, so `main` never carries the images), pins links to that commit, and replaces the `## Evidence` section of the PR body between `<!-- evidence:start -->` markers. Running it again replaces the section, so rerun after each UI change.
+This commits the files to the `pr-evidence` branch (an orphan branch, so `main` never carries the images), pins links to that commit, and replaces the `## Screenshots` section of the PR body between `<!-- evidence:start -->` markers. Running it again replaces the section, so rerun after each UI change.
 
 Screenshots render inline for anyone with repo access. GitHub does not play linked videos inline; the recording is a link.
