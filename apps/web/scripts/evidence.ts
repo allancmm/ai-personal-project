@@ -34,10 +34,14 @@ const loadFlow = async (flowPath: string | undefined) => {
   return flowModule
 }
 
-const captureViewport = async (
-  viewport: Viewport,
-  options: { baseUrl: string; outDir: string; paths: string[]; flow: EvidenceFlow | undefined },
-) => {
+interface CaptureOptions {
+  baseUrl: string
+  outDir: string
+  paths: string[]
+  flow: EvidenceFlow | undefined
+}
+
+const captureViewport = async (viewport: Viewport, options: CaptureOptions) => {
   const browser = await chromium.launch()
   const videoDir = join(options.outDir, `.video-${viewport.name}`)
   const context = await browser.newContext({
