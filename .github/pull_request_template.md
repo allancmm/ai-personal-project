@@ -15,7 +15,7 @@
 - [ ] `pnpm check` passes
 
 <!-- evidence:start -->
-## Screenshots
+## Evidence
 
 <!-- UI changes in apps/web: run `pnpm evidence` then `pnpm evidence:publish <pr-number>`; it replaces this section. Otherwise write "No UI changes." -->
 <!-- evidence:end -->
