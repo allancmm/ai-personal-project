@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { INTENT_LABELS, type Intent, type TriagedMessage, useTriagedMessages } from './api'
+import { currentTriage, INTENT_LABELS, type Intent, type TriagedMessage, useTriagedMessages } from './api'
+import { formatDateTime } from './format'
+import { ReviewPanel } from './ReviewPanel'
 
 const INTENT_TAG_CLASSES: Record<Intent, string> = {
   book_service: 'bg-tag-yellow text-ink',
@@ -10,13 +11,7 @@ const INTENT_TAG_CLASSES: Record<Intent, string> = {
   other: 'bg-rule text-ink',
 }
 
-const receivedAtFormat = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-})
-
+// Sorts by the model's flag, not the advisor's, so a row stays in place after it is reviewed.
 const byHeatThenNewest = (a: TriagedMessage, b: TriagedMessage) => {
   if (a.is_heat_case !== b.is_heat_case) return a.is_heat_case ? -1 : 1
   return b.created_at.localeCompare(a.created_at)
@@ -69,62 +64,24 @@ interface TriagedMessageRowProps {
   message: TriagedMessage
 }
 
-const TriagedMessageRow = ({ message }: TriagedMessageRowProps) => (
-  <li className={`flex flex-col gap-4 py-5 ${message.is_heat_case ? 'border-l-4 border-l-safety pl-4' : ''}`}>
-    <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-      {message.is_heat_case ? <KeyTag label='Heat case' className='bg-safety text-white' /> : null}
-      <KeyTag label={INTENT_LABELS[message.intent]} className={INTENT_TAG_CLASSES[message.intent]} />
-      <span className='font-display text-lg font-semibold'>{message.customer_name ?? 'Unknown client'}</span>
-      <time dateTime={message.created_at} className='ml-auto text-sm text-graphite tabular-nums'>
-        {receivedAtFormat.format(new Date(message.created_at))}
-      </time>
-    </div>
-    <div className='grid gap-4 md:grid-cols-2 md:gap-6'>
-      <p className='max-w-prose leading-relaxed'>{message.message}</p>
-      <SuggestedReply reply={message.suggested_reply} />
-    </div>
-  </li>
-)
-
-interface SuggestedReplyProps {
-  reply: string
-}
-
-const SuggestedReply = ({ reply }: SuggestedReplyProps) => {
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
-
-  useEffect(() => {
-    if (copyState === 'idle') return
-    const timeout = setTimeout(() => setCopyState('idle'), 2000)
-    return () => clearTimeout(timeout)
-  }, [copyState])
-
-  const copyReply = async () => {
-    try {
-      await navigator.clipboard.writeText(reply)
-      setCopyState('copied')
-    } catch {
-      setCopyState('failed')
-    }
-  }
+const TriagedMessageRow = ({ message }: TriagedMessageRowProps) => {
+  const { intent, is_heat_case: isHeatCase } = currentTriage(message)
 
   return (
-    <div className='flex flex-col gap-3 rounded-sm bg-white p-4'>
-      <p className='text-sm font-semibold text-graphite'>Suggested reply</p>
-      <p className='leading-relaxed'>{reply}</p>
-      <div className='flex items-center gap-3'>
-        <button
-          type='button'
-          onClick={copyReply}
-          className='rounded-sm border border-ink px-3 py-1 font-display text-sm font-semibold hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
-        >
-          Copy reply
-        </button>
-        <span role='status' className='text-sm text-graphite'>
-          {copyState === 'copied' ? 'Copied' : null}
-          {copyState === 'failed' ? 'Could not copy. Select the text instead.' : null}
-        </span>
+    <li className={`flex flex-col gap-4 py-5 ${isHeatCase ? 'border-l-4 border-l-safety pl-4' : ''}`}>
+      <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
+        {isHeatCase ? <KeyTag label='Heat case' className='bg-safety text-white' /> : null}
+        <KeyTag label={INTENT_LABELS[intent]} className={INTENT_TAG_CLASSES[intent]} />
+        {message.review ? null : <span className='text-sm font-semibold text-graphite'>Needs review</span>}
+        <span className='font-display text-lg font-semibold'>{message.customer_name ?? 'Unknown client'}</span>
+        <time dateTime={message.created_at} className='ml-auto text-sm text-graphite tabular-nums'>
+          {formatDateTime(message.created_at)}
+        </time>
       </div>
-    </div>
+      <div className='grid gap-4 md:grid-cols-2 md:gap-6'>
+        <p className='max-w-prose leading-relaxed'>{message.message}</p>
+        <ReviewPanel message={message} />
+      </div>
+    </li>
   )
 }

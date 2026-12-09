@@ -16,6 +16,7 @@ pnpm stop                     # stop the API, web and Postgres started by pnpm d
 pnpm check                    # lint, typecheck and tests for both apps
 pnpm lint:fix                 # Biome and Ruff autofix
 pnpm eval message-triage      # run an eval suite (add --limit 3 for a quick run)
+pnpm -F api evals:export-corrections  # advisor corrections to message_triage/candidates.jsonl for review
 pnpm -F api db:revision "add x"  # new Alembic migration from model changes
 pnpm evidence / --flow output/flow.ts  # screenshots and video of the running web app
 pnpm evidence:publish 12      # embed them in PR #12's body
