@@ -5,7 +5,7 @@ description = "Flask API for the AI personal project"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "alembic>=1.15",
-  "anthropic>=0.70",
+  "anthropic>=2.16",
   "flask>=3.1",
   "gunicorn>=23",
   "psycopg[binary]>=3.2",

@@ -1,3 +1,5 @@
+import json
+
 from flask.testing import FlaskClient
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -46,7 +48,7 @@ def test_triage_reports_unusable_llm_output_as_an_llm_failure(
     settings: Settings, session_factory: sessionmaker[Session]
 ) -> None:
     bad_triage = {"intent": "refund", "is_heat_case": False, "suggested_reply": "Sure."}
-    client, _ = anthropic_replying_with([{"type": "tool_use", "id": "toolu_1", "name": "respond", "input": bad_triage}])
+    client, _ = anthropic_replying_with([{"type": "text", "text": json.dumps(bad_triage)}])
     app = create_app(settings, session_factory=session_factory, llm=AnthropicLLM(None, client=client))
 
     response = app.test_client().post("/api/messages/triage", json={"message": "Is my car ready?"})

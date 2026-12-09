@@ -52,11 +52,9 @@ def make_reply_quality(llm: LLM) -> Scorer[TriageRequest, Triage, TriageExpected
         rubric = REPLY_RUBRIC
         if case.expected.reply_rubric:
             rubric = f"{rubric}\nFor this message it must also: {case.expected.reply_rubric}"
-        return judge(
-            llm,
-            name=EVAL_KEY_REPLY_QUALITY,
-            rubric=rubric,
-            material={"customer_message": case.input.message, "reply": output.suggested_reply},
-        )
+        material = {"customer_message": case.input.message, "reply": output.suggested_reply}
+        if case.input.customer_name:
+            material = {"customer_name": case.input.customer_name, **material}
+        return judge(llm, name=EVAL_KEY_REPLY_QUALITY, rubric=rubric, material=material)
 
     return reply_quality

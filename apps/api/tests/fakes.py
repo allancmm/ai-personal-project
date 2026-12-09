@@ -32,7 +32,9 @@ class FakeLLM:
         return output.model_validate(self.response.model_dump())
 
 
-def anthropic_replying_with(content: list[dict[str, object]]) -> tuple[Anthropic, list[dict[str, object]]]:
+def anthropic_replying_with(
+    content: list[dict[str, object]], stop_reason: str = "end_turn"
+) -> tuple[Anthropic, list[dict[str, object]]]:
     """A real SDK client whose HTTP calls return `content` as the assistant message."""
     requests: list[dict[str, object]] = []
 
@@ -44,7 +46,7 @@ def anthropic_replying_with(content: list[dict[str, object]]) -> tuple[Anthropic
             "role": "assistant",
             "model": Model.HAIKU,
             "content": content,
-            "stop_reason": "tool_use",
+            "stop_reason": stop_reason,
             "stop_sequence": None,
             "usage": {"input_tokens": 10, "output_tokens": 10},
         }
