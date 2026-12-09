@@ -2,8 +2,9 @@
 # Evidence lives on an orphan branch so screenshots never enter main's history and bloat every clone.
 set -euo pipefail
 
-pr="${1:?usage: pnpm evidence:publish <pr-number> [evidence-dir]}"
+pr="${1:?usage: pnpm evidence:publish <pr-number> [evidence-dir] [main-evidence-dir]}"
 src="${2:-apps/web/output/evidence}"
+baseline="${3:-apps/web/output/evidence-main}"
 branch="pr-evidence"
 start_marker="<!-- evidence:start -->"
 end_marker="<!-- evidence:end -->"
@@ -13,6 +14,12 @@ files=("$src"/*.png "$src"/*.webm)
 if [ ${#files[@]} -eq 0 ]; then
   echo "No .png or .webm files in $src. Run pnpm evidence first." >&2
   exit 1
+fi
+baseline_files=("$baseline"/*.png "$baseline"/*.webm)
+base_sha=""
+if [ ${#baseline_files[@]} -gt 0 ]; then
+  base_sha="$(cat "$baseline/BASE" 2>/dev/null || true)"
+  echo "Including main screenshots from $baseline (main @ ${base_sha:-unknown})"
 fi
 
 repo="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
@@ -41,26 +48,78 @@ for file in "${files[@]}"; do
   blob="$(git hash-object -w "$file")"
   git update-index --add --cacheinfo 100644 "$blob" "$dest/$(basename "$file")"
 done
+for file in ${baseline_files[@]+"${baseline_files[@]}"}; do
+  blob="$(git hash-object -w "$file")"
+  git update-index --add --cacheinfo 100644 "$blob" "$dest/main/$(basename "$file")"
+done
 
 tree="$(git write-tree)"
 commit="$(git commit-tree "$tree" ${parent[@]+"${parent[@]}"} -m "chore: add UI evidence for PR $pr")"
 git push -q origin "$commit:refs/heads/$branch"
 unset GIT_INDEX_FILE
 
+url_for() { printf 'https://github.com/%s/blob/%s/%s?raw=true' "$repo" "$commit" "$1"; }
+
 section="$start_marker
 ## Evidence
 "
+if [ ${#baseline_files[@]} -gt 0 ]; then
+  section+="
+Compared with \`main\`${base_sha:+ @ ${base_sha:0:7}}.
+"
+fi
 for file in "${files[@]}"; do
   name="$(basename "$file")"
-  url="https://github.com/$repo/blob/$commit/$dest/$name?raw=true"
+  url="$(url_for "$dest/$name")"
+  main_url=""
+  [ -f "$baseline/$name" ] && main_url="$(url_for "$dest/main/$name")"
   case "$name" in
-    *.png) section+="
+    *.png)
+      if [ -n "$main_url" ]; then
+        section+="
+**${name%.png}**
+
+| main | this PR |
+| --- | --- |
+| ![main $name]($main_url) | ![$name]($url) |
+"
+      elif [ ${#baseline_files[@]} -gt 0 ]; then
+        section+="
+**${name%.png}** (new in this PR)
+
+![$name]($url)
+"
+      else
+        section+="
 **${name%.png}**
 
 ![$name]($url)
+"
+      fi ;;
+    *.webm)
+      if [ -n "$main_url" ]; then
+        section+="
+▶️ Recording: ${name%.webm} ([main]($main_url) · [this PR]($url))
+"
+      else
+        section+="
+▶️ [Recording: ${name%.webm}]($url)
+"
+      fi ;;
+  esac
+done
+for file in ${baseline_files[@]+"${baseline_files[@]}"}; do
+  name="$(basename "$file")"
+  [ -f "$src/$name" ] && continue
+  url="$(url_for "$dest/main/$name")"
+  case "$name" in
+    *.png) section+="
+**${name%.png}** (only on main)
+
+![main $name]($url)
 " ;;
     *.webm) section+="
-▶️ [Recording: ${name%.webm}]($url)
+▶️ [Recording on main: ${name%.webm}]($url)
 " ;;
   esac
 done
@@ -75,4 +134,4 @@ body="$(START="$start_marker" END="$end_marker" SECTION="$section" perl -0777 -p
   $_ = length ? "$_\n\n$section" : $section unless $replaced;
 ' <<<"$body")"
 printf '%s\n' "$body" | gh pr edit "$pr" --body-file -
-echo "Added ${#files[@]} files to PR $pr from $commit"
+echo "Added ${#files[@]} files and ${#baseline_files[@]} main files to PR $pr from $commit"
