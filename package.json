@@ -14,7 +14,9 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm db:up && pnpm -r test",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
-    "eval": "pnpm -F api eval"
+    "eval": "pnpm -F api eval",
+    "evidence": "pnpm -F web evidence",
+    "evidence:publish": "bash scripts/publish-evidence.sh"
   },
   "engines": {
     "node": "24",

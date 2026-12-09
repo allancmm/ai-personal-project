@@ -16,6 +16,8 @@ pnpm check                    # lint, typecheck and tests for both apps
 pnpm lint:fix                 # Biome and Ruff autofix
 pnpm eval message-triage      # run an eval suite (add --limit 3 for a quick run)
 pnpm -F api db:revision "add x"  # new Alembic migration from model changes
+pnpm evidence / --flow output/flow.ts  # screenshots and video of the running web app
+pnpm evidence:publish 12      # embed them in PR #12's body
 ```
 
 ## Code standards
@@ -47,3 +49,7 @@ pnpm -F api db:revision "add x"  # new Alembic migration from model changes
 ## Commits
 
 Format: `<type>[(scope)]: <description>` (`feat`, `fix`, `docs`, `refactor`, `chore`, `test`), imperative mood, first line under 72 characters.
+
+## Pull requests
+
+- When a PR changes UI in `apps/web`, attach screenshots of the touched screens using the `pr-evidence` skill (`.agents/skills/pr-evidence`).
