@@ -1,5 +1,5 @@
 import { mkdir, rename, rm } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { chromium, type Page } from 'playwright'
@@ -24,6 +24,11 @@ const MOBILE: Viewport = { name: 'mobile', width: 390, height: 844 }
 
 const isEvidenceFlow = (value: unknown): value is EvidenceFlow =>
   typeof value === 'object' && value !== null && 'run' in value && typeof value.run === 'function'
+
+const isInside = (parent: string, child: string) => {
+  const path = relative(parent, child)
+  return path !== '' && path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path)
+}
 
 const slugify = (path: string) => path.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'root'
 
@@ -67,14 +72,14 @@ const captureViewport = async (viewport: Viewport, options: CaptureOptions) => {
   } finally {
     await context.close()
     await browser.close()
+    const video = await page.video()?.path()
+    if (video) {
+      const videoFile = join(options.outDir, `${viewport.name}-recording.webm`)
+      await rename(video, videoFile)
+      console.log(videoFile)
+    }
+    await rm(videoDir, { recursive: true, force: true })
   }
-
-  const video = await page.video()?.path()
-  if (!video) return
-  const videoFile = join(options.outDir, `${viewport.name}-recording.webm`)
-  await rename(video, videoFile)
-  await rm(videoDir, { recursive: true, force: true })
-  console.log(videoFile)
 }
 
 const main = async () => {
@@ -90,6 +95,12 @@ const main = async () => {
   const flow = await loadFlow(values.flow)
   const paths = positionals.length > 0 || flow ? positionals : ['/']
   const outDir = resolve(values.out)
+  if (!isInside(resolve('output'), outDir)) {
+    throw new Error(`--out must be a folder inside output/, got ${values.out}`)
+  }
+  if (values.flow && isInside(outDir, resolve(values.flow))) {
+    throw new Error(`--flow must be outside ${values.out}, which is cleared on every run`)
+  }
   await rm(outDir, { recursive: true, force: true })
   await mkdir(outDir, { recursive: true })
 

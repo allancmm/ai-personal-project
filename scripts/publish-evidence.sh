@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Commits UI evidence to the pr-evidence branch (outside main's history) and embeds it in the PR body.
+# Evidence lives on an orphan branch so screenshots never enter main's history and bloat every clone.
 set -euo pipefail
 
 pr="${1:?usage: pnpm evidence:publish <pr-number> [evidence-dir]}"
@@ -16,6 +16,7 @@ if [ ${#files[@]} -eq 0 ]; then
 fi
 
 repo="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
+body="$(gh pr view "$pr" --json body -q .body)"
 dest="pr-$pr/$(date +%Y%m%d-%H%M%S)"
 
 index_dir="$(mktemp -d)"
@@ -23,11 +24,17 @@ trap 'rm -rf "$index_dir"' EXIT
 export GIT_INDEX_FILE="$index_dir/index"
 
 parent=()
-if git fetch -q origin "$branch" 2>/dev/null; then
+remote_status=0
+git ls-remote --exit-code -q origin "refs/heads/$branch" >/dev/null || remote_status=$?
+if [ "$remote_status" -eq 0 ]; then
+  git fetch -q origin "$branch"
   parent=(-p "$(git rev-parse FETCH_HEAD)")
   git read-tree FETCH_HEAD
-else
+elif [ "$remote_status" -eq 2 ]; then
   git read-tree --empty
+else
+  echo "Could not reach origin to look up the $branch branch." >&2
+  exit "$remote_status"
 fi
 
 for file in "${files[@]}"; do
@@ -60,6 +67,12 @@ done
 section+="
 $end_marker"
 
-body="$(gh pr view "$pr" --json body -q .body | perl -0pe "s/\\n*\\Q$start_marker\\E.*\\Q$end_marker\\E//s")"
-printf '%s\n\n%s\n' "$body" "$section" | gh pr edit "$pr" --body-file -
+body="$(START="$start_marker" END="$end_marker" SECTION="$section" perl -0777 -pe '
+  my ($start, $end, $section) = @ENV{qw(START END SECTION)};
+  my $seen = 0;
+  my $replaced = s/^\Q$start\E[ \t]*\r?$(?:(?!^\Q$start\E).)*?^\Q$end\E[ \t]*\r?$/$seen++ ? "" : $section/gmse;
+  s/\s+\z//;
+  $_ = length ? "$_\n\n$section" : $section unless $replaced;
+' <<<"$body")"
+printf '%s\n' "$body" | gh pr edit "$pr" --body-file -
 echo "Added ${#files[@]} files to PR $pr from $commit"

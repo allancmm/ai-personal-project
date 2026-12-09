@@ -9,6 +9,8 @@ Show reviewers the UI your change touched, captured from the running app.
 
 ## 1. Make sure the app is running
 
+On a fresh clone, install the browser once with `pnpm -F web exec playwright install chromium`.
+
 `pnpm dev` serves the web app on http://localhost:5173. If nothing answers there, start it in the background and wait until it does. Point at another host with `--base-url` or `EVIDENCE_BASE_URL`.
 
 ## 2. Capture
