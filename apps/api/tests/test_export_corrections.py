@@ -10,7 +10,7 @@ from evals.suites.message_triage.scorers import TriageExpected
 from tests.fakes import FAKE_TRIAGE
 
 
-def test_export_writes_corrected_reviews_as_loadable_candidates(
+def test_export_turns_a_corrected_intent_into_a_loadable_candidate_row(
     client: FlaskClient, session_factory: sessionmaker[Session], tmp_path: Path
 ) -> None:
     created = client.post("/api/messages/triage", json={"message": "Third time my brakes squeal. I am done."})
@@ -27,3 +27,4 @@ def test_export_writes_corrected_reviews_as_loadable_candidates(
     cases = load_dataset(path, TriageRequest, TriageExpected)
     assert [case.id for case in cases] == [f"review-{created.json['id']}"]
     assert cases[0].expected.intent == "complaint"
+    assert cases[0].expected.is_heat_case is None
