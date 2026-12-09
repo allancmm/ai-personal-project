@@ -55,4 +55,4 @@ Format: `<type>[(scope)]: <description>` (`feat`, `fix`, `docs`, `refactor`, `ch
 - Write the body from `.github/pull_request_template.md`, keeping its headings and the `<!-- evidence:start -->`/`<!-- evidence:end -->` markers.
 - Why: the problem or goal, not a restatement of the diff. What changed: a few bullets.
 - Validation and Proof: only commands you actually ran and their real output; say what you did not run and why. Never invent results.
-- When a PR changes UI in `apps/web`, fill Screenshots with the `pr-evidence` skill (`.agents/skills/pr-evidence`); otherwise write "No UI changes."
+- When a PR changes UI in `apps/web`, fill Evidence with the `pr-evidence` skill (`.agents/skills/pr-evidence`); otherwise write "No UI changes."
