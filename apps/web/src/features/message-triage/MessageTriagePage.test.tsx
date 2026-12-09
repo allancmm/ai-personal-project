@@ -15,21 +15,28 @@ const fakeApi = (triageStatus = 201) => {
 
   return vi.fn(async (path: string, init?: RequestInit) => {
     if (path === '/api/messages') return jsonResponse({ items: stored })
-    if (init?.method === 'PATCH') {
+    const reviewPath = path.match(/^\/api\/messages\/(\d+)\/review$/)
+    if (init?.method === 'PATCH' && reviewPath) {
+      const messageId = Number(reviewPath[1])
       const body = JSON.parse(String(init.body))
-      stored = stored.map(message => ({
-        ...message,
-        review: {
-          intent: body.intent,
-          is_heat_case: body.is_heat_case,
-          sent_reply: body.sent_reply.trim(),
-          reviewed_at: '2026-12-01T12:05:00Z',
-          intent_corrected: body.intent !== message.intent,
-          heat_case_corrected: body.is_heat_case !== message.is_heat_case,
-          reply_edited: body.sent_reply.trim() !== message.suggested_reply.trim(),
-        },
-      }))
-      return jsonResponse(stored[0])
+      const reviewed = stored.find(message => message.id === messageId)
+      if (!reviewed) return jsonResponse({ error: 'Not Found', message: `Message ${messageId} does not exist.` }, 404)
+      stored = stored.map(message => {
+        if (message.id !== messageId) return message
+        return {
+          ...message,
+          review: {
+            intent: body.intent,
+            is_heat_case: body.is_heat_case,
+            sent_reply: body.sent_reply.trim(),
+            reviewed_at: '2026-12-01T12:05:00Z',
+            intent_corrected: body.intent !== message.intent,
+            heat_case_corrected: body.is_heat_case !== message.is_heat_case,
+            reply_edited: body.sent_reply.trim() !== message.suggested_reply.trim(),
+          },
+        }
+      })
+      return jsonResponse(stored.find(message => message.id === messageId))
     }
     if (triageStatus !== 201) {
       return jsonResponse({ error: 'llm_not_configured', message: 'ANTHROPIC_API_KEY is not set.' }, triageStatus)

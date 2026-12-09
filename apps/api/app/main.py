@@ -1,9 +1,7 @@
-import json
 import logging
 
 import anthropic
 from flask import Flask
-from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 from werkzeug.exceptions import HTTPException
@@ -11,6 +9,7 @@ from werkzeug.exceptions import HTTPException
 from app.config import Settings, get_settings
 from app.db import SESSION_FACTORY_KEY, close_session, create_session_factory, get_session
 from app.features.message_triage.routes import message_triage
+from app.http import InvalidRequestError
 from app.llm import LLM, LLM_KEY, AnthropicLLM, LLMOutputError, MissingApiKeyError
 
 logger = logging.getLogger(__name__)
@@ -42,9 +41,9 @@ def create_app(
 
 
 def register_error_handlers(app: Flask) -> None:
-    @app.errorhandler(ValidationError)
-    def invalid_request(error: ValidationError):
-        return {"error": "invalid_request", "details": json.loads(error.json(include_url=False))}, 422
+    @app.errorhandler(InvalidRequestError)
+    def invalid_request(error: InvalidRequestError):
+        return {"error": "invalid_request", "details": error.details}, 422
 
     @app.errorhandler(MissingApiKeyError)
     def llm_not_configured(error: MissingApiKeyError):

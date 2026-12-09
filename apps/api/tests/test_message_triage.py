@@ -1,12 +1,15 @@
 import json
+from datetime import UTC, datetime
 
 from flask.testing import FlaskClient
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
+from app.features.message_triage.models import TriagedMessageRecord
+from app.features.message_triage.service import DEFAULT_LIST_LIMIT
 from app.llm import AnthropicLLM
 from app.main import create_app
-from tests.fakes import FAKE_TRIAGE, anthropic_replying_with
+from tests.fakes import FAKE_TRIAGE, FakeLLM, anthropic_replying_with
 
 
 def test_triage_returns_the_classification_and_lists_it(client: FlaskClient) -> None:
@@ -62,6 +65,57 @@ def test_review_ignores_whitespace_when_deciding_the_reply_was_edited(client: Fl
     assert reviewed.json["review"]["intent_corrected"] is False
     assert reviewed.json["review"]["heat_case_corrected"] is False
     assert reviewed.json["review"]["reply_edited"] is False
+
+
+def test_editing_a_review_keeps_the_time_the_reply_was_sent(client: FlaskClient) -> None:
+    created = client.post("/api/messages/triage", json={"message": "Is my car ready?"})
+    assert created.json is not None
+    review_url = f"/api/messages/{created.json['id']}/review"
+
+    first = client.patch(review_url, json={"intent": "service_status", "is_heat_case": False, "sent_reply": "On it!"})
+    edited = client.patch(review_url, json={"intent": "other", "is_heat_case": False, "sent_reply": "On it."})
+
+    assert first.json is not None
+    assert edited.json is not None
+    assert edited.json["review"]["intent"] == "other"
+    assert edited.json["review"]["reviewed_at"] == first.json["review"]["reviewed_at"]
+
+
+def test_a_long_suggested_reply_can_be_sent_unchanged(
+    settings: Settings, session_factory: sessionmaker[Session]
+) -> None:
+    long_reply = "We are on it. " * 200
+    llm = FakeLLM(FAKE_TRIAGE.model_copy(update={"suggested_reply": long_reply}))
+    client = create_app(settings, session_factory=session_factory, llm=llm).test_client()
+    created = client.post("/api/messages/triage", json={"message": "Is my car ready?"})
+    assert created.json is not None
+
+    review = {"intent": FAKE_TRIAGE.intent, "is_heat_case": False, "sent_reply": long_reply}
+    response = client.patch(f"/api/messages/{created.json['id']}/review", json=review)
+
+    assert response.status_code == 200
+
+
+def test_unreviewed_messages_stay_listed_behind_many_newer_reviewed_ones(
+    client: FlaskClient, session_factory: sessionmaker[Session]
+) -> None:
+    pending = client.post("/api/messages/triage", json={"message": "Third time my brakes squeal. I am done."})
+    assert pending.json is not None
+    with session_factory() as session:
+        record = session.get(TriagedMessageRecord, pending.json["id"])
+        assert record is not None
+        record.created_at = datetime(2026, 1, 1, tzinfo=UTC)
+        session.commit()
+    review = {"intent": FAKE_TRIAGE.intent, "is_heat_case": False, "sent_reply": "Thanks!"}
+    for _ in range(DEFAULT_LIST_LIMIT):
+        created = client.post("/api/messages/triage", json={"message": "Can I get an oil change Friday?"})
+        assert created.json is not None
+        client.patch(f"/api/messages/{created.json['id']}/review", json=review)
+
+    listed = client.get("/api/messages")
+
+    assert listed.json is not None
+    assert pending.json["id"] in [item["id"] for item in listed.json["items"]]
 
 
 def test_review_of_a_missing_message_is_not_found(client: FlaskClient) -> None:

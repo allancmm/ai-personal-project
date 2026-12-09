@@ -30,7 +30,11 @@ def save_triage(session: Session, request: TriageRequest, triage: Triage) -> Tri
 
 
 def list_triaged(session: Session, limit: int = DEFAULT_LIST_LIMIT) -> list[TriagedMessageRecord]:
-    query = select(TriagedMessageRecord).order_by(TriagedMessageRecord.created_at.desc()).limit(limit)
+    query = (
+        select(TriagedMessageRecord)
+        .order_by(TriagedMessageRecord.reviewed_at.is_(None).desc(), TriagedMessageRecord.created_at.desc())
+        .limit(limit)
+    )
     return list(session.scalars(query))
 
 
@@ -41,6 +45,7 @@ def review_triage(session: Session, message_id: int, review: TriageReview) -> Tr
     record.reviewed_intent = review.intent
     record.reviewed_is_heat_case = review.is_heat_case
     record.sent_reply = review.sent_reply
-    record.reviewed_at = datetime.now(UTC)
+    if record.reviewed_at is None:
+        record.reviewed_at = datetime.now(UTC)
     session.commit()
     return record

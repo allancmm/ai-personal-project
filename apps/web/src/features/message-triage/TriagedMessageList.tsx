@@ -11,10 +11,9 @@ const INTENT_TAG_CLASSES: Record<Intent, string> = {
   other: 'bg-rule text-ink',
 }
 
+// Sorts by the model's flag, not the advisor's, so a row stays in place after it is reviewed.
 const byHeatThenNewest = (a: TriagedMessage, b: TriagedMessage) => {
-  const aIsHeatCase = currentTriage(a).is_heat_case
-  const bIsHeatCase = currentTriage(b).is_heat_case
-  if (aIsHeatCase !== bIsHeatCase) return aIsHeatCase ? -1 : 1
+  if (a.is_heat_case !== b.is_heat_case) return a.is_heat_case ? -1 : 1
   return b.created_at.localeCompare(a.created_at)
 }
 

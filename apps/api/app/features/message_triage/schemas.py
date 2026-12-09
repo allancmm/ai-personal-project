@@ -1,9 +1,10 @@
 from datetime import datetime
-from typing import Annotated, Literal, Self
+from typing import TYPE_CHECKING, Annotated, Literal, Self
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.features.message_triage.models import TriagedMessageRecord
+if TYPE_CHECKING:
+    from app.features.message_triage.models import TriagedMessageRecord
 
 Intent = Literal["book_service", "service_status", "pricing_question", "complaint", "sales_inquiry", "other"]
 
@@ -28,7 +29,7 @@ class TriageReview(BaseModel):
 
     intent: Intent
     is_heat_case: bool
-    sent_reply: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+    sent_reply: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class Review(TriageReview):
@@ -46,34 +47,35 @@ class TriagedMessage(Triage):
     review: Review | None
 
     @classmethod
-    def from_record(cls, record: TriagedMessageRecord) -> Self:
-        return cls.model_validate(
-            {
-                "id": record.id,
-                "message": record.message,
-                "customer_name": record.customer_name,
-                "created_at": record.created_at,
-                "intent": record.intent,
-                "is_heat_case": record.is_heat_case,
-                "suggested_reply": record.suggested_reply,
-                "review": _review_from_record(record),
-            }
+    def from_record(cls, record: "TriagedMessageRecord") -> Self:
+        return cls(
+            id=record.id,
+            message=record.message,
+            customer_name=record.customer_name,
+            created_at=record.created_at,
+            intent=record.intent,
+            is_heat_case=record.is_heat_case,
+            suggested_reply=record.suggested_reply,
+            review=_review_from_record(record),
         )
 
 
-def _review_from_record(record: TriagedMessageRecord) -> Review | None:
-    if record.reviewed_at is None or record.sent_reply is None:
+def _review_from_record(record: "TriagedMessageRecord") -> Review | None:
+    if (
+        record.reviewed_at is None
+        or record.reviewed_intent is None
+        or record.reviewed_is_heat_case is None
+        or record.sent_reply is None
+    ):
         return None
-    return Review.model_validate(
-        {
-            "intent": record.reviewed_intent,
-            "is_heat_case": record.reviewed_is_heat_case,
-            "sent_reply": record.sent_reply,
-            "reviewed_at": record.reviewed_at,
-            "intent_corrected": record.reviewed_intent != record.intent,
-            "heat_case_corrected": record.reviewed_is_heat_case != record.is_heat_case,
-            "reply_edited": record.sent_reply.strip() != record.suggested_reply.strip(),
-        }
+    return Review(
+        intent=record.reviewed_intent,
+        is_heat_case=record.reviewed_is_heat_case,
+        sent_reply=record.sent_reply,
+        reviewed_at=record.reviewed_at,
+        intent_corrected=record.reviewed_intent != record.intent,
+        heat_case_corrected=record.reviewed_is_heat_case != record.is_heat_case,
+        reply_edited=record.sent_reply.strip() != record.suggested_reply.strip(),
     )
 
 
