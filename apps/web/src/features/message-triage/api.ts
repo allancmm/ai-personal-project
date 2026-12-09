@@ -22,6 +22,18 @@ export const INTENT_LABELS: Record<Intent, string> = {
   other: 'Other',
 }
 
+const ReviewSchema = z.object({
+  intent: IntentSchema,
+  is_heat_case: z.boolean(),
+  sent_reply: z.string(),
+  reviewed_at: z.string(),
+  intent_corrected: z.boolean(),
+  heat_case_corrected: z.boolean(),
+  reply_edited: z.boolean(),
+})
+
+export interface Review extends z.infer<typeof ReviewSchema> {}
+
 export const TriagedMessageSchema = z.object({
   id: z.number(),
   message: z.string(),
@@ -30,6 +42,7 @@ export const TriagedMessageSchema = z.object({
   is_heat_case: z.boolean(),
   suggested_reply: z.string(),
   created_at: z.string(),
+  review: ReviewSchema.nullable(),
 })
 
 export interface TriagedMessage extends z.infer<typeof TriagedMessageSchema> {}
@@ -39,6 +52,13 @@ const TriagedMessageListSchema = z.object({ items: z.array(TriagedMessageSchema)
 export interface TriageInput {
   message: string
   customerName: string
+}
+
+export interface ReviewInput {
+  messageId: number
+  intent: Intent
+  isHeatCase: boolean
+  sentReply: string
 }
 
 export const messageTriageKeys = {
@@ -61,6 +81,19 @@ export const useTriageMessage = () => {
       apiRequest('/api/messages/triage', TriagedMessageSchema, {
         method: 'POST',
         body: JSON.stringify({ message, customer_name: customerName.trim() || null }),
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: messageTriageKeys.list() }),
+  })
+}
+
+export const useReviewMessage = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ messageId, intent, isHeatCase, sentReply }: ReviewInput) =>
+      apiRequest(`/api/messages/${messageId}/review`, TriagedMessageSchema, {
+        method: 'PATCH',
+        body: JSON.stringify({ intent, is_heat_case: isHeatCase, sent_reply: sentReply }),
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: messageTriageKeys.list() }),
   })

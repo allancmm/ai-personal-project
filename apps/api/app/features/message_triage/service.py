@@ -1,9 +1,11 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.features.message_triage.models import TriagedMessageRecord
 from app.features.message_triage.prompt import SYSTEM_PROMPT, build_user_prompt
-from app.features.message_triage.schemas import Triage, TriageRequest
+from app.features.message_triage.schemas import Triage, TriageRequest, TriageReview
 from app.llm import LLM, Model
 
 DEFAULT_LIST_LIMIT = 50
@@ -30,3 +32,15 @@ def save_triage(session: Session, request: TriageRequest, triage: Triage) -> Tri
 def list_triaged(session: Session, limit: int = DEFAULT_LIST_LIMIT) -> list[TriagedMessageRecord]:
     query = select(TriagedMessageRecord).order_by(TriagedMessageRecord.created_at.desc()).limit(limit)
     return list(session.scalars(query))
+
+
+def review_triage(session: Session, message_id: int, review: TriageReview) -> TriagedMessageRecord | None:
+    record = session.get(TriagedMessageRecord, message_id)
+    if record is None:
+        return None
+    record.reviewed_intent = review.intent
+    record.reviewed_is_heat_case = review.is_heat_case
+    record.sent_reply = review.sent_reply
+    record.reviewed_at = datetime.now(UTC)
+    session.commit()
+    return record

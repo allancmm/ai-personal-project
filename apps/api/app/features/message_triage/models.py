@@ -16,3 +16,7 @@ class TriagedMessageRecord(Base):
     is_heat_case: Mapped[bool]
     suggested_reply: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    reviewed_intent: Mapped[str | None] = mapped_column(String(32))
+    reviewed_is_heat_case: Mapped[bool | None]
+    sent_reply: Mapped[str | None] = mapped_column(Text)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
