@@ -85,7 +85,7 @@ for file in "${files[@]}"; do
 "
       elif [ ${#baseline_files[@]} -gt 0 ]; then
         section+="
-**${name%.png}** (new in this PR)
+**${name%.png}** (not captured on main)
 
 ![$name]($url)
 "
@@ -114,7 +114,7 @@ for file in ${baseline_files[@]+"${baseline_files[@]}"}; do
   url="$(url_for "$dest/main/$name")"
   case "$name" in
     *.png) section+="
-**${name%.png}** (only on main)
+**${name%.png}** (main only, not captured in this PR)
 
 ![main $name]($url)
 " ;;
