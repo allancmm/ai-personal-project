@@ -21,7 +21,11 @@ for f in "${changed[@]}"; do
   [[ -e "$f" ]] || continue
   case "$f" in
     apps/web/src/*.ts | apps/web/src/*.tsx)
-      [[ "$f" == apps/web/src/test/* ]] && web_full=true || web_files+=("${f#apps/web/}")
+      if [[ "$f" == apps/web/src/test/* ]]; then
+        web_full=true
+      else
+        web_files+=("${f#apps/web/}")
+      fi
       ;;
     apps/web/package.json | apps/web/vite.config.ts | apps/web/tsconfig*.json) web_full=true ;;
     apps/api/tests/test_*.py | apps/api/evals/tests/test_*.py) api_targets+=("${f#apps/api/}") ;;
@@ -39,15 +43,16 @@ done
 failures=""
 notes=""
 
+postgres_running() { (exec 3<>/dev/tcp/127.0.0.1/5433) 2>/dev/null; }
+
 if $web_full || ((${#web_files[@]})); then
   vitest="$root/apps/web/node_modules/.bin/vitest"
   if [[ ! -x "$vitest" ]]; then
     notes+="Web tests skipped: run pnpm install first. "
-  elif $web_full; then
-    out="$(cd apps/web && "$vitest" --run 2>&1)" || failures+=$'\n## Web tests\n'"$out"
   else
-    out="$(cd apps/web && "$vitest" related --run --passWithNoTests "${web_files[@]}" 2>&1)" ||
-      failures+=$'\n## Web tests\n'"$out"
+    vitest_args=(related --run --passWithNoTests "${web_files[@]}")
+    $web_full && vitest_args=(--run)
+    out="$(cd apps/web && "$vitest" "${vitest_args[@]}" 2>&1)" || failures+=$'\n## Web tests\n'"$out"
   fi
 fi
 
@@ -63,13 +68,12 @@ fi
 if ((${#api_targets[@]})); then
   mapfile -t api_targets < <(printf '%s\n' "${api_targets[@]}" | sort -u)
   needs_db=false
-  for t in "${api_targets[@]}"; do [[ "$t" == tests* ]] && needs_db=true; done
+  printf '%s\n' "${api_targets[@]}" | grep -q '^tests' && needs_db=true
 
-  db_up() { (exec 3<>/dev/tcp/127.0.0.1/5433) 2>/dev/null; }
-  if $needs_db && ! db_up && docker info >/dev/null 2>&1; then
+  if $needs_db && ! postgres_running && docker info >/dev/null 2>&1; then
     docker compose up -d --wait postgres >/dev/null 2>&1
   fi
-  if $needs_db && ! db_up; then
+  if $needs_db && ! postgres_running; then
     notes+="API database tests skipped: Postgres is not running on :5433 (pnpm db:up). "
     mapfile -t api_targets < <(printf '%s\n' "${api_targets[@]}" | grep -v '^tests')
   fi
