@@ -2,14 +2,23 @@
 # TaskCompleted hook: run the tests related to the files changed on this branch
 # (committed since main, uncommitted and untracked). Exit 2 blocks the task from
 # being marked completed and shows Claude the failures.
+# Kept to bash 3.2 for macOS: no mapfile, and ${a[@]+"${a[@]}"} for arrays that may be empty under set -u.
 set -uo pipefail
 
 root="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}"
-cd "$root" || exit 0
+cd "$root" || exit 1
 
-base="$(git merge-base HEAD origin/main 2>/dev/null || git rev-parse HEAD)"
-mapfile -t changed < <(
-  { git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u
+if ! base="$(git merge-base HEAD origin/main 2>/dev/null)"; then
+  echo "Related tests not run: origin/main is missing, so the branch's changes are unknown (git fetch origin main)." >&2
+  exit 1
+fi
+
+changed=()
+while IFS= read -r f; do changed+=("$f"); done < <(
+  {
+    git -c core.quotePath=false diff --name-only "$base"
+    git -c core.quotePath=false ls-files --others --exclude-standard
+  } | sort -u
 )
 
 web_files=()
@@ -17,22 +26,25 @@ web_full=false
 api_targets=()
 api_full=false
 
-for f in "${changed[@]}"; do
-  [[ -e "$f" ]] || continue
+for f in ${changed[@]+"${changed[@]}"}; do
   case "$f" in
+    apps/web/src/test/*) web_full=true ;;
     apps/web/src/*.ts | apps/web/src/*.tsx)
-      if [[ "$f" == apps/web/src/test/* ]]; then
-        web_full=true
-      else
+      if [[ -e "$f" ]]; then
         web_files+=("${f#apps/web/}")
+      else
+        web_full=true
       fi
       ;;
     apps/web/package.json | apps/web/vite.config.ts | apps/web/tsconfig*.json) web_full=true ;;
-    apps/api/tests/test_*.py | apps/api/evals/tests/test_*.py) api_targets+=("${f#apps/api/}") ;;
+    apps/api/tests/test_*.py | apps/api/evals/tests/test_*.py)
+      if [[ -e "$f" ]]; then api_targets+=("${f#apps/api/}"); fi
+      ;;
     apps/api/app/features/*/*)
+      [[ -e "$f" ]] || api_full=true
       feature="$(cut -d/ -f5 <<<"$f")"
       for t in apps/api/tests/test_"$feature"*.py apps/api/evals/tests/test_"$feature"*.py; do
-        [[ -e "$t" ]] && api_targets+=("${t#apps/api/}")
+        if [[ -e "$t" ]]; then api_targets+=("${t#apps/api/}"); fi
       done
       ;;
     apps/api/evals/*.py) api_targets+=("evals/tests") ;;
@@ -43,16 +55,13 @@ done
 failures=""
 notes=""
 
-postgres_running() { (exec 3<>/dev/tcp/127.0.0.1/5433) 2>/dev/null; }
-
 if $web_full || ((${#web_files[@]})); then
-  vitest="$root/apps/web/node_modules/.bin/vitest"
-  if [[ ! -x "$vitest" ]]; then
+  if [[ ! -d apps/web/node_modules ]]; then
     notes+="Web tests skipped: run pnpm install first. "
   else
-    vitest_args=(related --run --passWithNoTests "${web_files[@]}")
-    $web_full && vitest_args=(--run)
-    out="$(cd apps/web && "$vitest" "${vitest_args[@]}" 2>&1)" || failures+=$'\n## Web tests\n'"$out"
+    vitest_args=()
+    $web_full || vitest_args=(related --passWithNoTests "${web_files[@]}")
+    out="$(pnpm -s -F web test ${vitest_args[@]+"${vitest_args[@]}"} 2>&1)" || failures+=$'\n## Web tests\n'"$out"
   fi
 fi
 
@@ -65,22 +74,47 @@ if ((${#api_targets[@]})) && [[ ! -f .env && -z "${DATABASE_URL:-}" ]]; then
   api_targets=()
 fi
 
+test_database_url="${TEST_DATABASE_URL:-}"
+if [[ -z "$test_database_url" && -f .env ]]; then
+  test_database_url="$(sed -n 's/^TEST_DATABASE_URL=//p' .env | tail -n 1 | tr -d "\"'")"
+fi
+db_address="${test_database_url#*://}"
+db_address="${db_address#*@}"
+db_address="${db_address%%/*}"
+db_host="${db_address%%:*}"
+db_port=5432
+[[ "$db_address" == *:* ]] && db_port="${db_address##*:}"
+
+postgres_running() { (exec 3<>"/dev/tcp/$db_host/$db_port") 2>/dev/null; }
+
 if ((${#api_targets[@]})); then
-  mapfile -t api_targets < <(printf '%s\n' "${api_targets[@]}" | sort -u)
+  targets=()
   needs_db=false
-  printf '%s\n' "${api_targets[@]}" | grep -q '^tests' && needs_db=true
+  while IFS= read -r t; do
+    targets+=("$t")
+    [[ "$t" == tests* ]] && needs_db=true
+  done < <(printf '%s\n' "${api_targets[@]}" | sort -u)
 
-  if $needs_db && ! postgres_running && docker info >/dev/null 2>&1; then
-    docker compose up -d --wait postgres >/dev/null 2>&1
-  fi
-  if $needs_db && ! postgres_running; then
-    notes+="API database tests skipped: Postgres is not running on :5433 (pnpm db:up). "
-    mapfile -t api_targets < <(printf '%s\n' "${api_targets[@]}" | grep -v '^tests')
+  skip_db=false
+  if $needs_db && [[ -z "$test_database_url" ]]; then
+    notes+="API database tests skipped: TEST_DATABASE_URL is not set (copy .env.example to .env). "
+    skip_db=true
+  elif $needs_db && ! postgres_running; then
+    docker info >/dev/null 2>&1 && pnpm -s db:up >/dev/null 2>&1
+    if ! postgres_running; then
+      notes+="API database tests skipped: Postgres is not running on $db_host:$db_port (pnpm db:up). "
+      skip_db=true
+    fi
   fi
 
-  if ((${#api_targets[@]})); then
-    out="$(cd apps/api && uv run --quiet pytest -q "${api_targets[@]}" 2>&1)" ||
-      failures+=$'\n## API tests\n'"$out"
+  api_run=()
+  for t in "${targets[@]}"; do
+    if $skip_db && [[ "$t" == tests* ]]; then continue; fi
+    api_run+=("$t")
+  done
+
+  if ((${#api_run[@]})); then
+    out="$(pnpm -s -F api test "${api_run[@]}" 2>&1)" || failures+=$'\n## API tests\n'"$out"
   fi
 fi
 
