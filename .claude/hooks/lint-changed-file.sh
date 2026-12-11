@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # PostToolUse hook: exit 2 shows Claude the lint errors left in the file it just edited.
-# F401 is never autofixed: Claude often adds an import one edit before the code that uses it.
+# Unused imports are neither removed nor reported: Claude often adds an import one edit
+# before the code that uses it, and pnpm lint still catches the ones left unused.
 set -uo pipefail
 
 command -v jq >/dev/null || { echo "Lint hook needs jq: install it to lint edited files." >&2; exit 1; }
@@ -17,13 +18,14 @@ lint() {
   case "$file" in
     *.ts | *.tsx | *.js | *.jsx | *.mjs | *.mts | *.cjs | *.json | *.jsonc | *.css)
       local options=(--no-errors-on-unmatched --files-ignore-unknown=true)
-      pnpm -s exec biome format --write "${options[@]}" "$file"
-      pnpm -s exec biome lint --write --diagnostic-level=error --max-diagnostics=10 "${options[@]}" "$file"
+      pnpm -s exec biome format --write "${options[@]}" "$file" &&
+        pnpm -s exec biome lint --write --skip=correctness/noUnusedImports --diagnostic-level=error \
+          --max-diagnostics=10 "${options[@]}" "$file"
       ;;
     *.py)
       [[ "$file" == "$root/apps/api/"* ]] || return 0
-      pnpm -s -F api exec uv run --quiet ruff format --quiet "$file"
-      pnpm -s -F api exec uv run --quiet ruff check --fix --unfixable F401 "$file"
+      pnpm -s -F api exec uv run --quiet ruff format --quiet "$file" &&
+        pnpm -s -F api exec uv run --quiet ruff check --fix --extend-ignore F401 "$file"
       ;;
   esac
 }

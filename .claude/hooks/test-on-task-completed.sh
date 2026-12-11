@@ -8,8 +8,12 @@ set -uo pipefail
 root="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}"
 cd "$root" || exit 1
 
-if ! base="$(git merge-base HEAD origin/main 2>/dev/null)"; then
-  echo "Related tests not run: origin/main is missing, so the branch's changes are unknown (git fetch origin main)." >&2
+base=""
+for ref in origin/main origin/HEAD $(git for-each-ref --format='%(refname:short)' 'refs/remotes/*/main') main '@{upstream}'; do
+  base="$(git merge-base HEAD "$ref" 2>/dev/null)" && break
+done
+if [[ -z "$base" ]]; then
+  echo "Related tests not run: no main branch to compare with, so the branch's changes are unknown (git fetch origin main)." >&2
   exit 1
 fi
 
@@ -37,6 +41,7 @@ for f in ${changed[@]+"${changed[@]}"}; do
       fi
       ;;
     apps/web/package.json | apps/web/vite.config.ts | apps/web/tsconfig*.json) web_full=true ;;
+    package.json | pnpm-lock.yaml | pnpm-workspace.yaml) web_full=true ;;
     apps/api/tests/test_*.py | apps/api/evals/tests/test_*.py)
       if [[ -e "$f" ]]; then api_targets+=("${f#apps/api/}"); fi
       ;;
@@ -76,12 +81,19 @@ fi
 
 test_database_url="${TEST_DATABASE_URL:-}"
 if [[ -z "$test_database_url" && -f .env ]]; then
-  test_database_url="$(sed -n 's/^TEST_DATABASE_URL=//p' .env | tail -n 1 | tr -d "\"'")"
+  test_database_url="$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?TEST_DATABASE_URL[[:space:]]*=[[:space:]]*//p' .env |
+    tail -n 1 | tr -d '\r')"
+  case "$test_database_url" in
+    \"*) test_database_url="${test_database_url#\"}" test_database_url="${test_database_url%%\"*}" ;;
+    \'*) test_database_url="${test_database_url#\'}" test_database_url="${test_database_url%%\'*}" ;;
+    *) test_database_url="$(sed -E 's/[[:space:]]+#.*//; s/[[:space:]]+$//' <<<"$test_database_url")" ;;
+  esac
 fi
 db_address="${test_database_url#*://}"
-db_address="${db_address#*@}"
+db_address="${db_address##*@}"
 db_address="${db_address%%/*}"
 db_host="${db_address%%:*}"
+[[ -n "$db_host" ]] || db_host=localhost
 db_port=5432
 [[ "$db_address" == *:* ]] && db_port="${db_address##*:}"
 
@@ -100,11 +112,8 @@ if ((${#api_targets[@]})); then
     notes+="API database tests skipped: TEST_DATABASE_URL is not set (copy .env.example to .env). "
     skip_db=true
   elif $needs_db && ! postgres_running; then
-    docker info >/dev/null 2>&1 && pnpm -s db:up >/dev/null 2>&1
-    if ! postgres_running; then
-      notes+="API database tests skipped: Postgres is not running on $db_host:$db_port (pnpm db:up). "
-      skip_db=true
-    fi
+    notes+="API database tests skipped: Postgres is not running on $db_host:$db_port (pnpm db:up). "
+    skip_db=true
   fi
 
   api_run=()
@@ -125,6 +134,6 @@ if [[ -n "$failures" ]]; then
 fi
 
 if [[ -n "$notes" ]]; then
-  jq -n --arg msg "$notes" '{systemMessage: $msg}'
+  printf '{"systemMessage": "%s"}\n' "$(sed 's/[\\"]/\\&/g' <<<"$notes")"
 fi
 exit 0
